@@ -1,0 +1,765 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPCR Network - Scientific Visualization</title>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600&family=Source+Code+Pro:wght@400&display=swap" rel="stylesheet">
+    <style type="text/css">
+        /* ========== VARIABLES ========== */
+        :root {
+            --color-primary: #1f6feb;
+            --color-secondary: #d1453b;
+            --color-accent-1: #1a7f37;
+            --color-accent-2: #6f42c1;
+            --color-accent-warm: #d97706;
+            --color-accent-teal: #0891b2;
+            --color-neutral: #757575;
+            
+            --bg-main: #fafbfc;
+            --bg-panel: #ffffff;
+            --border-color: #d0d7de;
+            --text-primary: #0d1117;
+            --text-secondary: #57606a;
+            
+            --font-body: 'Source Sans Pro', sans-serif;
+            --font-mono: 'Source Code Pro', monospace;
+            
+            --shadow-light: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 3px 12px rgba(0, 0, 0, 0.12);
+        }
+        
+        /* ========== RESET ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: var(--font-body);
+            color: var(--text-primary);
+            background: var(--bg-main);
+        }
+        
+        /* ========== LAYOUT ========== */
+        #network {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+        }
+        
+        .panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 380px;
+            height: 100%;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            z-index: 10000;
+            box-shadow: var(--shadow-md);
+        }
+        
+        /* ========== HEADER ========== */
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-panel);
+            position: sticky;
+            top: 0;
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .panel-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        
+        /* ========== SECTIONS ========== */
+        .section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+        
+        /* ========== CONTROLS ========== */
+        .control-group {
+            margin-bottom: 16px;
+        }
+        
+        .control-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            display: block;
+        }
+        
+        input[type="text"],
+        input[type="range"],
+        select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-family: var(--font-body);
+            font-size: 12px;
+            color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+        
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        input[type="range"] {
+            padding: 0;
+            cursor: pointer;
+            accent-color: var(--color-primary);
+        }
+        
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%232563eb' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px;
+        }
+        
+        select option {
+            background: var(--bg-panel);
+            color: var(--text-primary);
+        }
+        
+        /* ========== BUTTONS ========== */
+        .btn {
+            padding: 8px 12px;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .btn:hover {
+            background: #1d4ed8;
+            box-shadow: var(--shadow-light);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn.secondary {
+            background: var(--color-secondary);
+        }
+        
+        .btn.secondary:hover {
+            background: #b91c1c;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+        }
+        
+        /* ========== FILTER BUTTONS ========== */
+        .filter-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .filter-btn {
+            padding: 8px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .filter-btn.active {
+            border-color: var(--color-primary);
+            background: rgba(37, 99, 235, 0.05);
+            color: var(--color-primary);
+        }
+        
+        /* ========== STATS ========== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .stat-card {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--color-primary);
+            font-family: var(--font-mono);
+        }
+        
+        /* ========== SCROLLBAR ========== */
+        .panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .panel::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        
+        .panel::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        .panel::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+        
+        /* ========== UTILITIES ========== */
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            cursor: pointer;
+            accent-color: var(--color-primary);
+        }
+        
+        .checkbox-item label {
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 16px 0;
+        }
+        
+        .text-muted {
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div id="network"></div>
+    
+    <div class="panel">
+        <!-- Header -->
+        <div class="panel-header">
+            <div class="panel-title">GPCR Network</div>
+            <div class="panel-subtitle">Scientific Visualization</div>
+        </div>
+        
+        <!-- Load Section -->
+        <div class="section">
+            <div class="section-title">Load Entities</div>
+            <div class="control-group">
+                <label class="control-label">Entity Type</label>
+                <select id="selectType" onchange="updateSelectOptions()">
+                    <option value="GPCR">GPCR</option>
+                    <option value="LIGAND">Ligand</option>
+                    <option value="GENE">Gene</option>
+                    <option value="PATHWAY">Pathway</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="control-label">Select Item</label>
+                <input list="gpcrOptions" id="selectInput" placeholder="Search or select...">
+            </div>
+            <div class="btn-group">
+                <button class="btn" onclick="showSelected()">Add to Network</button>
+            </div>
+            
+            <datalist id="gpcrOptions"></datalist>
+            <datalist id="ligandOptions"></datalist>
+            <datalist id="geneOptions"></datalist>
+            <datalist id="pathwayOptions"></datalist>
+            
+            <div style="margin-top: 12px;">
+                <span class="text-muted">💡 Click "Add to Network" to add nodes cumulatively. Start with 0 nodes and build your analysis.</span>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="section">
+            <div class="section-title">Quick Actions</div>
+            <div class="btn-group">
+                <button class="btn" onclick="selectAllGPCR()">Load All GPCRs</button>
+                <button class="btn secondary" onclick="clearAll()">Clear Network</button>
+            </div>
+        </div>
+        
+        <!-- Filter Section -->
+        <div class="section">
+            <div class="section-title">Display Options</div>
+            
+            <div class="control-group">
+                <label class="control-label">Node Types</label>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" onclick="toggleNodeType('GPCR', this)">GPCR</button>
+                    <button class="filter-btn active" onclick="toggleNodeType('LIGAND', this)">Ligand</button>
+                    <button class="filter-btn active" onclick="toggleNodeType('GENE', this)">Gene</button>
+                    <button class="filter-btn active" onclick="toggleNodeType('PATHWAY', this)">Pathway</button>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <div class="control-group">
+                <label class="control-label">GPCR Class</label>
+                <select id="classFilter" onchange="applyFilters()">
+                    <option value="">All Classes</option>
+                    <option value="A">Class A</option>
+                    <option value="B">Class B</option>
+                    <option value="C">Class C</option>
+                    <option value="F">Class F</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label class="control-label">Family</label>
+                <input type="text" id="familyFilter" placeholder="e.g., Adrenergic" onkeyup="applyFilters()">
+            </div>
+        </div>
+        
+        <!-- Search Section -->
+        <div class="section">
+            <div class="section-title">Search</div>
+            <div class="control-group">
+                <input type="text" id="searchInput" placeholder="Search by name or ID..." onkeyup="searchNode()">
+            </div>
+            <button class="btn secondary" onclick="clearSearch()" style="width: 100%;">Clear Search</button>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="section">
+            <div class="section-title">Network Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Nodes</div>
+                    <div class="stat-value" id="nodeCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Edges</div>
+                    <div class="stat-value" id="edgeCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">GPCRs</div>
+                    <div class="stat-value" id="gpcrCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Ligands</div>
+                    <div class="stat-value" id="ligandCount">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Physics & Layout -->
+        <div class="section">
+            <div class="section-title">Physics & Layout</div>
+            
+            <div class="control-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="physicsToggle" checked onchange="togglePhysics()">
+                    <label for="physicsToggle">Enable Physics</label>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label class="control-label">Physics Strength</label>
+                <input type="range" id="physicsSlider" min="0" max="100" value="30" onchange="adjustPhysics()">
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;" id="physicsValue">30%</div>
+            </div>
+            
+            <div class="control-group">
+                <label class="control-label">Layout Algorithm</label>
+                <select id="layoutSelect" onchange="changeLayout()">
+                    <option value="force">Force-Directed</option>
+                    <option value="hierarchical">Hierarchical</option>
+                    <option value="radial">Radial</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- View Controls -->
+        <div class="section">
+            <div class="section-title">View</div>
+            <div class="btn-group">
+                <button class="btn" onclick="zoomFit()">Fit View</button>
+                <button class="btn" onclick="resetZoom()">Reset</button>
+            </div>
+        </div>
+    </div>
+    
+    <script type="text/javascript">
+        // State management
+        let network = null;
+        let nodes = new vis.DataSet();
+        let edges = new vis.DataSet();
+        let allNodes = [];
+        let allEdges = [];
+        
+        let selectedGPCRIds = new Set();
+        let visibleNodeTypes = {
+            'GPCR': true,
+            'LIGAND': true,
+            'GENE': true,
+            'PATHWAY': true
+        };
+        
+        let physicsEnabled = true;
+        let currentLayout = 'force';
+        
+        function initNetwork() {
+            const container = document.getElementById('network');
+            
+            const options = {
+                physics: {
+                    enabled: true,
+                    forceAtlas2Based: {
+                        gravitationalConstant: -50,
+                        centralGravity: 0.01,
+                        springLength: 250,
+                        springConstant: 0.08,
+                        damping: 0.4
+                    },
+                    maxVelocity: 50,
+                    stabilization: { iterations: 200 },
+                    solver: 'forceAtlas2Based'
+                },
+                nodes: {
+                    font: {
+                        size: 13,
+                        color: '#111827',
+                        face: 'Source Sans Pro'
+                    },
+                    borderWidth: 1,
+                    borderWidthSelected: 2
+                },
+                edges: {
+                    font: { size: 10, color: '#6b7280' },
+                    arrows: { to: {enabled: true, scaleFactor: 0.5} },
+                    smooth: { type: 'continuous', roundness: 0.5 }
+                },
+                interaction: {
+                    navigationButtons: true,
+                    keyboard: true,
+                    zoomView: true,
+                    dragView: true,
+                    hideEdgesOnDrag: false
+                }
+            };
+            
+            network = new vis.Network(container, {nodes: nodes, edges: edges}, options);
+            loadData();
+        }
+        
+        async function loadData() {
+            try {
+                const nodesResponse = await fetch('/api/nodes');
+                allNodes = await nodesResponse.json();
+                
+                const edgesResponse = await fetch('/api/edges');
+                allEdges = await edgesResponse.json();
+                
+                populateDatalists();
+                updateStats();
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+        
+        function populateDatalists() {
+            const selectors = {
+                'GPCR': document.getElementById('gpcrOptions'),
+                'LIGAND': document.getElementById('ligandOptions'),
+                'GENE': document.getElementById('geneOptions'),
+                'PATHWAY': document.getElementById('pathwayOptions')
+            };
+            
+            Object.keys(selectors).forEach(type => {
+                const typeNodes = allNodes.filter(n => n.group === type).slice(0, 100);
+                selectors[type].innerHTML = typeNodes
+                    .map(n => `<option value="${n.id} | ${n.label}">${n.label}</option>`)
+                    .join('');
+            });
+        }
+        
+        function showSelected() {
+            const entityType = document.getElementById('selectType').value;
+            const inputValue = document.getElementById('selectInput').value;
+            
+            if (!inputValue) return;
+            
+            const entityId = inputValue.split('|')[0].trim();
+            
+            const matching = allNodes.filter(n => n.group === entityType &&
+                (n.id === entityId || n.label === inputValue));
+            
+            if (matching.length === 0) return;
+            
+            // Keep existing selection, add new ones
+            const connectedGPCRs = new Set(selectedGPCRIds);
+            
+            matching.forEach(entity => {
+                allEdges.forEach(edge => {
+                    if (edge.from === entity.id) {
+                        const toNode = allNodes.find(n => n.id === edge.to);
+                        if (toNode?.group === 'GPCR') connectedGPCRs.add(edge.to);
+                    }
+                    if (edge.to === entity.id) {
+                        const fromNode = allNodes.find(n => n.id === edge.from);
+                        if (fromNode?.group === 'GPCR') connectedGPCRs.add(edge.from);
+                    }
+                });
+                
+                if (entity.group === 'GPCR') connectedGPCRs.add(entity.id);
+            });
+            
+            selectedGPCRIds = connectedGPCRs;
+            document.getElementById('selectInput').value = '';
+            applyFilters();
+        }
+        
+        function applyFilters() {
+            const classFilter = document.getElementById('classFilter').value;
+            const familyFilter = document.getElementById('familyFilter').value.toLowerCase();
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (selectedGPCRIds.size === 0) {
+                nodes.clear();
+                edges.clear();
+                updateStats();
+                return;
+            }
+            
+            let filteredNodes = [...allNodes];
+            let filteredEdges = [...allEdges];
+            
+            // Find all neighbors of selected GPCRs
+            const neighborIds = new Set(selectedGPCRIds);
+            allEdges.forEach(edge => {
+                if (selectedGPCRIds.has(edge.from)) neighborIds.add(edge.to);
+                if (selectedGPCRIds.has(edge.to)) neighborIds.add(edge.from);
+            });
+            
+            filteredNodes = filteredNodes.filter(n => neighborIds.has(n.id));
+            filteredEdges = filteredEdges.filter(e => 
+                neighborIds.has(e.from) && neighborIds.has(e.to)
+            );
+            
+            // Apply visibility settings
+            filteredNodes = filteredNodes.filter(n => visibleNodeTypes[n.group]);
+            
+            // Class/family filtering for GPCRs
+            if (classFilter || familyFilter) {
+                filteredNodes = filteredNodes.filter(node => {
+                    if (node.group !== 'GPCR') return true;
+                    if (classFilter && node.class_gpcr !== classFilter) return false;
+                    if (familyFilter && !node.family_gpcr?.toLowerCase().includes(familyFilter)) return false;
+                    return true;
+                });
+                
+                const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
+                filteredEdges = filteredEdges.filter(e => 
+                    visibleNodeIds.has(e.from) && visibleNodeIds.has(e.to)
+                );
+            }
+            
+            // Search filter
+            if (searchQuery) {
+                filteredNodes = filteredNodes.filter(node => {
+                    return node.id.toLowerCase().includes(searchQuery) || 
+                           (node.label && node.label.toLowerCase().includes(searchQuery));
+                });
+                
+                const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
+                filteredEdges = filteredEdges.filter(e => 
+                    visibleNodeIds.has(e.from) && visibleNodeIds.has(e.to)
+                );
+            }
+            
+            nodes.clear();
+            edges.clear();
+            nodes.add(filteredNodes);
+            edges.add(filteredEdges);
+            
+            updateStats();
+        }
+        
+        function selectAllGPCR() {
+            const gpcrNodes = allNodes.filter(n => n.group === 'GPCR');
+            selectedGPCRIds = new Set(gpcrNodes.map(n => n.id));
+            applyFilters();
+        }
+        
+        function clearAll() {
+            selectedGPCRIds.clear();
+            nodes.clear();
+            edges.clear();
+            updateStats();
+        }
+        
+        function updateSelectOptions() {
+            const type = document.getElementById('selectType').value.toLowerCase();
+            document.getElementById('selectInput').setAttribute('list', type + 'Options');
+            document.getElementById('selectInput').value = '';
+        }
+        
+        function searchNode() {
+            applyFilters();
+        }
+        
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            applyFilters();
+        }
+        
+        function toggleNodeType(type, button) {
+            visibleNodeTypes[type] = !visibleNodeTypes[type];
+            button.classList.toggle('active');
+            applyFilters();
+        }
+        
+        function togglePhysics() {
+            physicsEnabled = document.getElementById('physicsToggle').checked;
+            network.setOptions({ physics: { enabled: physicsEnabled } });
+        }
+        
+        function adjustPhysics() {
+            const strength = document.getElementById('physicsSlider').value / 100;
+            document.getElementById('physicsValue').textContent = document.getElementById('physicsSlider').value + '%';
+            
+            network.setOptions({
+                physics: {
+                    enabled: true,
+                    forceAtlas2Based: {
+                        gravitationalConstant: -50 * strength
+                    }
+                }
+            });
+        }
+        
+        function changeLayout() {
+            const layout = document.getElementById('layoutSelect').value;
+            currentLayout = layout;
+            
+            const options = {
+                hierarchical: {
+                    physics: { enabled: true, hierarchicalRepulsion: { enabled: true } }
+                },
+                force: {
+                    physics: { enabled: true, forceAtlas2Based: { enabled: true } }
+                },
+                radial: {
+                    physics: { enabled: false }
+                }
+            };
+            
+            if (options[layout]) {
+                network.setOptions(options[layout]);
+            }
+        }
+        
+        function zoomFit() {
+            if (nodes.length > 0) {
+                network.fit({ animation: { duration: 500 } });
+            }
+        }
+        
+        function resetZoom() {
+            if (nodes.length > 0) {
+                network.fit({ animation: { duration: 500 } });
+            }
+        }
+        
+        function updateStats() {
+            const visibleNodes = nodes.length;
+            const visibleEdges = edges.length;
+            const gpcrCount = nodes.get({filter: n => n.group === 'GPCR'}).length;
+            const ligandCount = nodes.get({filter: n => n.group === 'LIGAND'}).length;
+            
+            document.getElementById('nodeCount').textContent = visibleNodes;
+            document.getElementById('edgeCount').textContent = visibleEdges;
+            document.getElementById('gpcrCount').textContent = gpcrCount;
+            document.getElementById('ligandCount').textContent = ligandCount;
+        }
+        
+        window.addEventListener('load', initNetwork);
+    </script>
+</body>
+</html>
